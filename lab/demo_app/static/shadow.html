@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Shadow DOM</title><link rel="stylesheet" href="/lab.css"></head>
+<body>
+<h1>Profile card</h1>
+<profile-card id="card"></profile-card>
+<script>
+  // An open shadow root inside another open shadow root.
+  customElements.define("name-badge", class extends HTMLElement {
+    connectedCallback() {
+      const root = this.attachShadow({ mode: "open" });
+      root.innerHTML = '<span class="name">Ada Lovelace</span><button class="follow">Follow</button><p class="state"></p>';
+      root.querySelector(".follow").addEventListener("click", function () {
+        root.querySelector(".state").textContent = "Following";
+      });
+    }
+  });
+  customElements.define("profile-card", class extends HTMLElement {
+    connectedCallback() {
+      const root = this.attachShadow({ mode: "open" });
+      // ?delay=MS adds the inner badge later, like a component that loads its data first.
+      const delay = Number(new URLSearchParams(location.search).get("delay") || 0);
+      const add = function () {
+        root.innerHTML = '<div class="card"><name-badge class="badge"></name-badge></div>';
+      };
+      if (delay > 0) { setTimeout(add, delay); } else { add(); }
+    }
+  });
+</script>
+</body>
+</html>

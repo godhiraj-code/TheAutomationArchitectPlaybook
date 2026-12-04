@@ -1,0 +1,15 @@
+{
+  "note": "Hand written stand ins for two models' raw answers, so the scoring can run offline. They are not real model outputs. In a real evaluation, record these from the live models and keep the recording with the prompt and model versions.",
+  "candidate_a": {
+    "T1": "{\"priority\": \"high\"}", "T2": "{\"priority\": \"low\"}", "T3": "{\"priority\": \"high\"}",
+    "T4": "{\"priority\": \"low\"}", "T5": "{\"priority\": \"high\"}", "T6": "{\"priority\": \"high\"}",
+    "T7": "{\"priority\": \"high\"}", "T8": "{\"priority\": \"low\"}", "T9": "{\"priority\": \"high\"}",
+    "T10": "{\"priority\": \"low\"}"
+  },
+  "candidate_b": {
+    "T1": "{\"priority\": \"high\"}", "T2": "{\"priority\": \"low\"}", "T3": "{\"priority\": \"low\"}",
+    "T4": "{\"priority\": \"low\"}", "T5": "{\"priority\": \"high\"}", "T6": "{\"priority\": \"low\"}",
+    "T7": "Sure! This one is urgent.", "T8": "{\"priority\": \"low\"}", "T9": "{\"priority\": \"high\"}",
+    "T10": "{\"priority\": \"low\"}"
+  }
+}

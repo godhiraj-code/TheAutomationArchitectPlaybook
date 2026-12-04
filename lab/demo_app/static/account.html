@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Account</title><link rel="stylesheet" href="/lab.css"></head>
+<body>
+<h1>Your account</h1>
+<p id="who">Checking your session...</p>
+<form id="login-form" style="display:none">
+  <label>User name <input id="user" autocomplete="off"></label>
+  <button id="login" type="submit">Log in</button>
+</form>
+<script>
+  function showUser(name) {
+    document.getElementById("who").textContent = "Signed in as " + name;
+    document.getElementById("login-form").style.display = "none";
+  }
+  function showLogin() {
+    document.getElementById("who").textContent = "You are logged out";
+    document.getElementById("login-form").style.display = "block";
+  }
+  // A slow login on purpose: tests that log in through the form pay for it.
+  document.getElementById("login-form").addEventListener("submit", function (event) {
+    event.preventDefault();
+    const user = document.getElementById("user").value;
+    setTimeout(function () {
+      fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ user: user, ttl: 3600 }) })
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          localStorage.setItem("lab_theme", "dark");
+          showUser(data.user);
+        });
+    }, 1500);
+  });
+  fetch("/api/me").then(function (r) {
+    if (r.ok) { r.json().then(function (data) { showUser(data.user); }); }
+    else { showLogin(); }
+  });
+</script>
+</body>
+</html>

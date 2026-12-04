@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Slow search</title><link rel="stylesheet" href="/lab.css"><script src="/js/lab.js"></script></head>
+<body>
+<h1>Search tools</h1>
+<input id="q" aria-label="Search" placeholder="Search">
+<button id="go">Search</button>
+<p id="status"></p>
+<div id="results"></div>
+<script>
+  document.getElementById("go").addEventListener("click", function () {
+    const q = document.getElementById("q").value;
+    const status = document.getElementById("status");
+    const results = document.getElementById("results");
+    results.innerHTML = "";
+    status.textContent = "Searching...";
+    // A slow call: 1.5 to 3.5 seconds unless ?delay= is given.
+    fetch("/api/search?q=" + encodeURIComponent(q) + "&delay=" + labDelay("delay", 1500, 3500))
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        data.results.forEach(function (name) {
+          const div = document.createElement("div");
+          div.className = "result";
+          div.textContent = name;
+          results.appendChild(div);
+        });
+        status.textContent = data.results.length + " results";
+      });
+  });
+</script>
+</body>
+</html>

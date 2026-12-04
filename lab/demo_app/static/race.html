@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Late handler</title><link rel="stylesheet" href="/lab.css"><script src="/js/lab.js"></script></head>
+<body data-ready="false">
+<h1>Subscribe</h1>
+<p class="note">The button is in the page at once. Its click handler arrives later, in <code>/late-app.js</code>, the way a big bundle or framework hydration does.</p>
+<button id="subscribe">Subscribe</button>
+<p id="result"></p>
+<script>
+  window.addEventListener("load", function () {
+    const script = document.createElement("script");
+    script.src = "/late-app.js?delay=" + labDelay("delay", 300, 1200);
+    document.head.appendChild(script);
+  });
+</script>
+</body>
+</html>

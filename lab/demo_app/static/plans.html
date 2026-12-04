@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Plans</title><link rel="stylesheet" href="/lab.css">
+<style>.card { display: inline-block; margin: 1rem 1rem 0 0; padding: 1rem; border: 1px solid #ccd; width: 220px; }</style>
+</head>
+<body>
+<h1>Choose a plan</h1>
+<div id="plans">
+  <div class="card" data-plan="starter">
+    <h2>Starter</h2><p>For one person.</p>
+    <button class="buy" data-testid="buy-starter">Buy now</button>
+  </div>
+  <div class="card" data-plan="team">
+    <h2>Team</h2><p>For up to ten people.</p>
+    <button class="buy" data-testid="buy-team">Buy now</button>
+  </div>
+</div>
+<p id="chosen"></p>
+<script>
+  // ?order=reversed shows Team first, the kind of change a redesign makes.
+  if (new URLSearchParams(location.search).get("order") === "reversed") {
+    const plans = document.getElementById("plans");
+    plans.insertBefore(plans.lastElementChild, plans.firstElementChild);
+  }
+  // ?rename=1 renames the test ids, as a front end refactor might.
+  if (new URLSearchParams(location.search).get("rename") === "1") {
+    document.querySelectorAll(".buy").forEach(function (button) {
+      button.dataset.testid = button.dataset.testid.replace("buy-", "purchase-");
+    });
+  }
+  document.querySelectorAll(".buy").forEach(function (button) {
+    button.addEventListener("click", function () {
+      const plan = button.closest(".card").querySelector("h2").textContent;
+      document.getElementById("chosen").textContent = "You chose " + plan;
+    });
+  });
+</script>
+</body>
+</html>

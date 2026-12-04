@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Visual page</title><link rel="stylesheet" href="/lab.css">
+<style>
+  #header { display: flex; justify-content: space-between; align-items: center;
+            background: #1d2430; color: #fff; padding: 0.75rem 1rem; }
+  #clock { font-family: monospace; font-size: 1.1rem; }
+  .card { margin-top: 1.5rem; padding: 1rem; border: 1px solid #ccd; width: 360px; }
+  #buy { background: #0b6bcb; color: #fff; border: 0; border-radius: 4px; }
+  /* The CSS bug: turned on with ?bug=css */
+  body.bug #buy { margin-left: 140px; background: #c62828; }
+</style>
+</head>
+<body>
+<div id="header"><strong>Playbook shop</strong><span id="clock"></span></div>
+<div class="card">
+  <h2>Starter plan</h2>
+  <p>Everything you need to run the lab.</p>
+  <button id="buy">Buy now</button>
+</div>
+<script>
+  if (new URLSearchParams(location.search).get("bug") === "css") document.body.classList.add("bug");
+  function tick() {
+    // Milliseconds make every screenshot different, so the clock must be masked.
+    const now = new Date();
+    document.getElementById("clock").textContent =
+      now.toLocaleTimeString("en-GB") + "." + String(now.getMilliseconds()).padStart(3, "0");
+  }
+  tick();
+  setInterval(tick, 37);
+</script>
+</body>
+</html>

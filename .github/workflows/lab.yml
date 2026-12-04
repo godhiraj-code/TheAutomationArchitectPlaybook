@@ -1,0 +1,143 @@
+name: Lab tests
+
+# The lab lives in lab/. These path filters keep this workflow away from
+# book only changes, and keep the book's own workflow (book.yml) unchanged.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "lab/**"
+      - ".github/workflows/lab.yml"
+  pull_request:
+    paths:
+      - "lab/**"
+      - ".github/workflows/lab.yml"
+  schedule:
+    # Nightly at 20:30 UTC (02:00 IST): run quarantined tests to collect evidence
+    - cron: "30 20 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    # Every "run" step works inside lab/. Action inputs such as "path" do not
+    # use this setting, so they spell out lab/ themselves.
+    working-directory: lab
+
+jobs:
+  browsers:
+    # Two browsers in parallel jobs, and parallel workers inside each job.
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, firefox]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: lab/requirements.lock.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.lock.txt
+
+      - name: Record browser versions
+        run: |
+          google-chrome --version
+          firefox --version
+
+      - name: Run tests
+        env:
+          LAB_BROWSER: ${{ matrix.browser }}
+          # No reruns here, on purpose: a retry that turns red into green
+          # hides the evidence. See lab/docs/FLAKY_TEST_POLICY.md.
+        run: python -m pytest tests exercises/solutions -n auto --junitxml=artifacts/junit-${{ matrix.browser }}.xml
+
+      - name: Upload reports and failure evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: results-${{ matrix.browser }}
+          path: lab/artifacts/
+          if-no-files-found: warn
+          retention-days: 14
+
+  container:
+    # The same suite inside the Dockerfile image (Debian Chromium).
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Build image
+        run: docker build -t playbook-lab .
+
+      - name: Run tests in the container
+        run: |
+          mkdir -p artifacts
+          docker run --rm --shm-size=1g -v "$PWD/artifacts:/lab/artifacts" playbook-lab
+
+      - name: Upload reports and failure evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: results-container
+          path: lab/artifacts/
+          if-no-files-found: warn
+          retention-days: 14
+
+  quarantine:
+    # Runs only the quarantined tests, with retries, to measure them.
+    # It never blocks a merge. The policy file says what happens next.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: lab/requirements.lock.txt
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.lock.txt
+
+      - name: Run quarantined tests
+        run: |
+          set +e
+          python -m pytest -m quarantine --run-quarantined --reruns 2 -rR \
+            --junitxml=artifacts/junit-quarantine.xml
+          code=$?
+          # Exit code 5 means no test is quarantined, which is the goal.
+          if [ "$code" -eq 5 ]; then echo "No quarantined tests."; exit 0; fi
+          exit "$code"
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: results-quarantine
+          path: lab/artifacts/
+          if-no-files-found: ignore
+          retention-days: 30

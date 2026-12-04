@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Status</title><link rel="stylesheet" href="/lab.css"></head>
+<body>
+<h1>System status</h1>
+<p id="msg">Ready</p>
+<script>
+  // An interruption that a recovery step is allowed to handle.
+  // ?text= changes the message, to show an interruption nobody planned for.
+  const text = new URLSearchParams(location.search).get("text") || "Session will expire soon";
+  setTimeout(function () { alert(text); }, 0);
+</script>
+</body>
+</html>

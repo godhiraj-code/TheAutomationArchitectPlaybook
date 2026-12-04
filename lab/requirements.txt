@@ -1,0 +1,16 @@
+# Direct dependencies, pinned to the versions the lab was tested with.
+# requirements.lock.txt pins every package, including the ones these pull in.
+selenium==4.54.0
+pytest==9.2.0
+pytest-xdist==3.8.0
+pytest-repeat==0.9.4
+pytest-rerunfailures==16.7
+requests==2.34.2
+# Libraries from the book (Chapters 3, 4, 10 and 13), published on PyPI
+waitless==1.1.0
+visual-guard==0.2.1
+lumos-shadowdom==0.2.1
+pytest-mockllm[openai]==0.4.0
+# Used directly by demo_app/triage.py and the Chapter 14 answer
+openai==3.63.0
+pillow==13.0.0
