@@ -201,6 +201,7 @@
 <p>Each chapter starts with an outcome and a practical checkpoint. Code fragments explain a technique; they are not a complete application or a promise of compatibility with every package version. Supply your own fixtures, URLs, credentials, and teardown. Check the linked project documentation, pin the versions you validate, and run examples in a disposable test environment.</p>
 <p>Numbers in examples, such as timings, percentages, costs and hours, show how to reason about a problem. Unless a chapter says it measured them, treat them as illustrative and measure your own suite before you rely on them.</p>
 <p>The tools illustrate design decisions. Compare their behavior with the standard capabilities of your test framework before adding another dependency. Chapters 23–24 describe proposed architectures, with explicit limits and validation criteria.</p>
+<p>The <a href="https://github.com/godhiraj-code/TheAutomationArchitectPlaybook/tree/main/lab">companion lab</a> runs on your own machine. It has a demo app that misbehaves on purpose, a test framework in the four layers from Chapter 17, and exercises with worked answers for every chapter. Like the book, it is free and open, under the MIT license. Each chapter's "Put it to work" line links to its exercises.</p>
 <h2 id="the-philosophy-behind-this-work">Three principles</h2>
 <ol><li><strong>Make outcomes observable.</strong> Define the assertion before choosing the wait or the tool.</li><li><strong>Keep failures explainable.</strong> Capture the first failure, inputs, versions, and relevant artifacts before retrying.</li><li><strong>Measure the tradeoff.</strong> Track runtime, false positives, maintenance effort, and missed regressions on your own suite.</li></ol>
 
@@ -284,7 +285,7 @@ def test_browser_smoke():
     <p>This part covers how browsers work, why tests flake, how to wait for the right signals, and how to check what
         users actually see on the screen.</p>
     <hr>
-    <h1 id="chapter-1-how-browsers-actually-work">Chapter 1: How Browsers Actually Work</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Trace a user action through browser execution and rendering.</p><p><strong>Put it to work</strong> Replace one page-load assumption with an assertion about the resulting application state.</p></aside>
+    <h1 id="chapter-1-how-browsers-actually-work">Chapter 1: How Browsers Actually Work</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Trace a user action through browser execution and rendering.</p><p><strong>Put it to work</strong> Replace one page-load assumption with an assertion about the resulting application state. Practice: <a href="https://github.com/godhiraj-code/TheAutomationArchitectPlaybook/blob/main/lab/exercises/part1.md#chapter-1">lab exercises for this chapter</a>.</p></aside>
     <h2 id="why-this-chapter-matters">Why This Chapter Matters</h2>
     <p>Many browser automation failures become easier to diagnose when you understand rendering, events, and element lifecycles. Other failures come from test data, services, infrastructure, or the test itself.</p>
     <ul>
@@ -795,7 +796,7 @@ Mutations observed: ['childList']
     <aside class="chapter-brief chapter-close"><p><strong>What you learned</strong> Browsers parse, lay out, paint and run JavaScript on one main thread, so a click can return before the page has
         finished reacting. The <code>load</code> event does not mean your data is on screen.</p><p><strong>Try this</strong> Pick one test that waits for page load and change it to wait for the element or text that proves the action worked.</p><p><strong>Next</strong> Chapter 2 sorts flaky failures into five causes and shows how to find the one you have.</p></aside>
     <hr>
-    <h1 id="chapter-2-the-anatomy-of-a-flaky-test">Chapter 2: The Anatomy of a Flaky Test</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Classify intermittent failures before changing timeouts.</p><p><strong>Put it to work</strong> Keep the first failure trace and reproduce one race with controlled latency.</p></aside>
+    <h1 id="chapter-2-the-anatomy-of-a-flaky-test">Chapter 2: The Anatomy of a Flaky Test</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Classify intermittent failures before changing timeouts.</p><p><strong>Put it to work</strong> Keep the first failure trace and reproduce one race with controlled latency. Practice: <a href="https://github.com/godhiraj-code/TheAutomationArchitectPlaybook/blob/main/lab/exercises/part1.md#chapter-2">lab exercises for this chapter</a>.</p></aside>
     <h2 id="understanding-why-tests-fail-intermittently">Understanding Why Tests Fail Intermittently</h2>
     <p>Flaky tests are the silent killers of automation credibility. A test that passes on Monday, fails on Tuesday, and
         passes again on Wednesday—with zero code changes—destroys trust faster than any bug in production.</p>
@@ -1285,7 +1286,7 @@ def get_pending_requests(driver):
         one-line change to how you create the driver.</p></aside>
     <hr>
     <h1 id="chapter-3-waitless-intelligent-stability-detection">Chapter 3: Waitless - Intelligent Stability Detection
-    </h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Evaluate stability signals without treating quietness as success.</p><p><strong>Put it to work</strong> Compare a bounded readiness check with an explicit outcome assertion on a polling page.</p></aside>
+    </h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Evaluate stability signals without treating quietness as success.</p><p><strong>Put it to work</strong> Compare a bounded readiness check with an explicit outcome assertion on a polling page. Practice: <a href="https://github.com/godhiraj-code/TheAutomationArchitectPlaybook/blob/main/lab/exercises/part1.md#chapter-3">lab exercises for this chapter</a>.</p></aside>
     <h2 id="a-fundamentally-different-approach">A Fundamentally Different Approach</h2>
     <p>Instead of telling Selenium when to wait, <strong>Waitless</strong> instruments the browser itself to detect when
         waiting is no longer needed.</p>
@@ -1595,6 +1596,14 @@ spinner_config = StabilizationConfig(animation_detection=False)
 # want a quiet socket to be part of "stable".
 socket_config = StabilizationConfig(track_websocket=True, websocket_quiet_time=0.5)
 </code></pre>
+    <h3 id="pitfall-4-work-that-waitless-cannot-see">Pitfall 4: Work That Waitless Cannot See</h3>
+    <p>Waitless watches DOM changes, pending fetch and XHR requests, and, in strict mode, animations. Some work shows none of these signals, so the page looks quiet before the app is ready. The companion lab found three such cases with waitless 1.1.0, in both normal and strict mode:</p>
+<table><thead><tr><th>What the page does</th><th>What happens</th><th>Why</th></tr></thead><tbody>
+<tr><td>Starts a fetch in its load handler</td><td>The test reads an empty list</td><td>Waitless adds its tracker with <code>execute_script</code> after <code>driver.get()</code> returns, so a request that started earlier is never counted</td></tr>
+<tr><td>Waits on a JavaScript timer, then removes an overlay</td><td>The click is intercepted</td><td>A timer is not a DOM change, a request or an animation</td></tr>
+<tr><td>Attaches a click handler from a script that downloads late</td><td>The click is lost</td><td>A script download is not a fetch or XHR request</td></tr>
+</tbody></table>
+    <p>In each case the page is quiet but not ready. Wait for the outcome you need, such as the rows or the result text, or have the app say it is ready, for example with a <code>data-ready</code> attribute that the test waits for. Waitless removes guessing where its signals apply; a quiet page is still not proof that the app is done.</p>
     <hr>
     <h2 id="hands-on-exercise-implementing-custom-stability-check">🔧 Hands-On Exercise: Implementing Custom Stability
         Check</h2>
@@ -1678,7 +1687,7 @@ finally:
     <hr>
 
     <h1 id="chapter-4-visual-guard-comprehensive-visual-regression-testing">Chapter 4: Visual Guard - Comprehensive
-        Visual Regression Testing</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Choose visual comparisons that detect meaningful changes.</p><p><strong>Put it to work</strong> Introduce one real layout regression and one expected dynamic value; inspect both results.</p></aside>
+        Visual Regression Testing</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Choose visual comparisons that detect meaningful changes.</p><p><strong>Put it to work</strong> Introduce one real layout regression and one expected dynamic value; inspect both results. Practice: <a href="https://github.com/godhiraj-code/TheAutomationArchitectPlaybook/blob/main/lab/exercises/part1.md#chapter-4">lab exercises for this chapter</a>.</p></aside>
     <h2 id="why-visual-testing-matters">Why Visual Testing Matters</h2>
     <p>Functional tests verify that buttons click and forms submit. They <strong>don't</strong> verify that:</p>
     <ul>
@@ -1867,7 +1876,7 @@ passed = tester.assert_matches(
     driver,           # a WebDriver, WebElement, PNG bytes or a file path
     "homepage",
     method="ssim",    # "pixel", "ssim" or "phash"
-    threshold=5,      # SSIM: allowed difference in percent (score of 0.95 or better)
+    threshold=0.1,    # SSIM: allowed difference in percent (a score of 0.999 or better)
 )
 
 if passed:
@@ -1878,6 +1887,7 @@ else:
 driver.quit()
 </code></pre>
     <p><code>assert_matches</code> returns <code>True</code> or <code>False</code>. The threshold depends on the method: for <code>"pixel"</code> and <code>"ssim"</code> it is the allowed difference in percent, and for <code>"phash"</code> it is the allowed Hamming distance between the two hashes (0 to 64).</p>
+    <p><strong>Why 0.1 and not 5?</strong> On this scale, real changes give small numbers. In the companion lab, a CSS bug moved a Buy button 140 pixels to the right and turned it red. That changed 0.60 percent of the pixels, and the SSIM score was 0.994, a difference of 0.60. With <code>threshold=5</code> the check passed and missed the bug. With <code>threshold=0.1</code> it failed, as it should. The same page with its clock masked had a difference of 0. So start small, mask what changes by itself, and tune the number on your own pages. The <code>"phash"</code> example later in this chapter uses its own scale, so its threshold of 8 is not comparable.</p>
     <h3 id="handling-dynamic-content">Handling Dynamic Content</h3>
     <p>Real applications have dynamic content: timestamps, usernames, advertisements. Visual Guard lets you exclude regions from the comparison:</p>
     <pre><code class="language-python">from selenium import webdriver
@@ -1899,7 +1909,7 @@ email_box = (int(r["x"]), int(r["y"]), int(r["width"]), int(r["height"]))
 
 # Masked areas are painted out in both images before comparing
 passed = tester.assert_matches(
-    driver, "dashboard", method="ssim", threshold=5,
+    driver, "dashboard", method="ssim", threshold=0.1,
     exclude_regions=[header_clock, email_box],
 )
 driver.quit()
@@ -1944,7 +1954,7 @@ for width, height in viewports:
 
     # Each browser and size gets its own baseline
     name = f"homepage_chrome_{width}x{height}"
-    passed = tester.assert_matches(driver, name, method="ssim", threshold=5)
+    passed = tester.assert_matches(driver, name, method="ssim", threshold=0.1)
     print(f"{name}: {'PASS' if passed else 'FAIL'}")
     driver.quit()
 </code></pre>
@@ -1989,7 +1999,7 @@ pages = {"homepage": "https://example.com", "iana": "https://www.iana.org/help/e
 
 for name, url in pages.items():
     driver.get(url)
-    passed = tester.assert_matches(driver, name, method="ssim", threshold=5)
+    passed = tester.assert_matches(driver, name, method="ssim", threshold=0.1)
     reporter.add_result(
         name,
         "PASSED" if passed else "FAILED",
@@ -2044,7 +2054,7 @@ def run_visual_tests():
         regions = [element_box(driver, css) for css in test["mask"]]
 
         passed = tester.assert_matches(
-            driver, test["name"], method="ssim", threshold=5,
+            driver, test["name"], method="ssim", threshold=0.1,
             exclude_regions=regions,
         )
         results.append((test["name"], passed))
@@ -2119,7 +2129,7 @@ if __name__ == "__main__":
     <p>Before a test can check anything, it has to get into the app. This part covers the cost of logging in, how to
         restore a logged-in state, and how bot detection sees automated browsers.</p>
     <hr>
-    <h1 id="chapter-5-the-hidden-cost-of-authentication">Chapter 5: The Hidden Cost of Authentication</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Measure how authentication affects suite time and isolation.</p><p><strong>Put it to work</strong> Separate login coverage from tests that only need an authenticated fixture.</p></aside>
+    <h1 id="chapter-5-the-hidden-cost-of-authentication">Chapter 5: The Hidden Cost of Authentication</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Measure how authentication affects suite time and isolation.</p><p><strong>Put it to work</strong> Separate login coverage from tests that only need an authenticated fixture. Practice: <a href="https://github.com/godhiraj-code/TheAutomationArchitectPlaybook/blob/main/lab/exercises/part2.md#chapter-5">lab exercises for this chapter</a>.</p></aside>
     <h2 id="a-worked-example-of-login-time">A Worked Example of Login Time</h2>
     <p>A UI login often includes loading the login page, entering credentials, submitting the form, any MFA or redirect steps, and waiting for the first authenticated page. Time this on your own application.</p>
     <p>If each login takes 10 seconds, and 500 tests each start with a fresh login:</p>
@@ -2267,7 +2277,7 @@ def authenticated_driver():
         breaks isolation.</p><p><strong>Try this</strong> Time the login step in your suite and work out what share of the total run it takes.</p><p><strong>Next</strong> Chapter 6 shows how to save a logged-in state once and restore it in each test.</p></aside>
     <hr>
     <h1 id="chapter-6-selenium-teleport-complete-browser-state-restoration">Chapter 6: Selenium Teleport - Complete
-        Browser State Restoration</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Restore state without mixing identities or expired sessions.</p><p><strong>Put it to work</strong> Check expiry and account identity after restoration, then test the logged-out path.</p></aside>
+        Browser State Restoration</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Restore state without mixing identities or expired sessions.</p><p><strong>Put it to work</strong> Check expiry and account identity after restoration, then test the logged-out path. Practice: <a href="https://github.com/godhiraj-code/TheAutomationArchitectPlaybook/blob/main/lab/exercises/part2.md#chapter-6">lab exercises for this chapter</a>.</p></aside>
     <h2 id="the-teleportation-pattern">The Teleportation Pattern</h2>
     <p><strong>Selenium Teleport</strong> captures the <strong>complete browser state</strong> after a successful login
         and restores it instantly in future sessions.</p>
@@ -2496,13 +2506,13 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Refresh admin state
         run: python scripts/refresh_states.py
 
       - name: Upload new states
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: auth-states
           path: states/
@@ -2670,7 +2680,7 @@ if __name__ == "__main__":
         sessions. It checks the site first and drops expired cookies.</p><p><strong>Try this</strong> Save a state for one role, restore it in a test, check the logged-in user name, then test what happens when the state has expired.</p><p><strong>Next</strong> Chapter 7 explains how bot detection tells automated browsers apart.</p></aside>
     <hr>
 
-    <h1 id="chapter-7-understanding-modern-bot-detection">Chapter 7: Understanding Modern Bot Detection</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Understand why automated and interactive browser sessions differ.</p><p><strong>Put it to work</strong> Compare signals in an authorized test environment and document the supported access path.</p></aside>
+    <h1 id="chapter-7-understanding-modern-bot-detection">Chapter 7: Understanding Modern Bot Detection</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Understand why automated and interactive browser sessions differ.</p><p><strong>Put it to work</strong> Compare signals in an authorized test environment and document the supported access path. Practice: <a href="https://github.com/godhiraj-code/TheAutomationArchitectPlaybook/blob/main/lab/exercises/part2.md#chapter-7">lab exercises for this chapter</a>.</p></aside>
     <p style="text-align: center; margin: 2rem 0;">
         <img src="assets/images/stealth.png" alt="Stealth Automation Techniques" style="max-width: 100%; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.2);">
     </p>
@@ -2839,7 +2849,7 @@ document.addEventListener('keydown', e =&gt; {
     <aside class="chapter-brief chapter-close"><p><strong>What you learned</strong> Detection services combine many signals: <code>navigator.webdriver</code>, WebGL and canvas fingerprints, plugins,
         and how the mouse and keyboard behave. Standard Selenium shows several of them.</p><p><strong>Try this</strong> On a test environment you are allowed to use, open a fingerprint test page with plain Selenium and save a screenshot as your baseline.</p><p><strong>Next</strong> Chapter 8 shows SB Stealth Wrapper, a small wrapper around SeleniumBase UC mode, and its limits.</p></aside>
     <hr>
-    <h1 id="chapter-8-sb-stealth-wrapper-becoming-invisible">Chapter 8: SB Stealth Wrapper - Becoming Invisible</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Evaluate browser compatibility techniques and their limits.</p><p><strong>Put it to work</strong> Record the browser and tool versions and retain a standard WebDriver baseline.</p></aside>
+    <h1 id="chapter-8-sb-stealth-wrapper-becoming-invisible">Chapter 8: SB Stealth Wrapper - Becoming Invisible</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Evaluate browser compatibility techniques and their limits.</p><p><strong>Put it to work</strong> Record the browser and tool versions and retain a standard WebDriver baseline. Practice: <a href="https://github.com/godhiraj-code/TheAutomationArchitectPlaybook/blob/main/lab/exercises/part2.md#chapter-8">lab exercises for this chapter</a>.</p></aside>
     <h2 id="architecture-of-stealth">🔍 Deep Dive: The Stealth Architecture</h2>
     <p><strong>SB Stealth Wrapper</strong> (<code>sb-stealth-wrapper</code> on PyPI, source in the StealthAutomation repository) is a small wrapper around SeleniumBase UC mode. It adds these layers:
     </p>
@@ -2966,10 +2976,10 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.11'
 
@@ -3034,7 +3044,7 @@ with StealthBot() as bot:
         <p><em>"The shadow boundary is a wall—but every wall has a door."</em></p>
     </blockquote>
     <hr>
-    <h1 id="chapter-9-understanding-shadow-dom">Chapter 9: Understanding Shadow DOM</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Recognize shadow boundaries and scope queries correctly.</p><p><strong>Put it to work</strong> Identify the host, root, and target in an open-root component before writing a locator.</p></aside>
+    <h1 id="chapter-9-understanding-shadow-dom">Chapter 9: Understanding Shadow DOM</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Recognize shadow boundaries and scope queries correctly.</p><p><strong>Put it to work</strong> Identify the host, root, and target in an open-root component before writing a locator. Practice: <a href="https://github.com/godhiraj-code/TheAutomationArchitectPlaybook/blob/main/lab/exercises/part3.md#chapter-9">lab exercises for this chapter</a>.</p></aside>
     <h2 id="what-is-shadow-dom-and-why-does-it-exist">What Is Shadow DOM and Why Does It Exist?</h2>
     <p>Shadow DOM is a web standard that enables <strong>encapsulation</strong>. It creates a separate DOM tree hidden
         from the main document:</p>
@@ -3201,7 +3211,7 @@ const button = panel.shadowRoot.querySelector("button#save");  // Found!
         roots one level at a time with <code>shadow_root</code>.</p><p><strong>Try this</strong> In DevTools, find one component in your app and write down its host, its shadow root and the target element before you write a locator.</p><p><strong>Next</strong> Chapter 10 shows Lumos, which walks nested shadow roots with one path.</p></aside>
     <hr>
     <h1 id="chapter-10-lumos-shadowdom-illuminating-the-darkness">Chapter 10: Lumos ShadowDOM - Illuminating the
-        Darkness</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Evaluate traversal helpers against native shadow-root APIs.</p><p><strong>Put it to work</strong> Compare Lumos with the native <code>shadow_root</code> API on nested components, and check that a missing target fails within the timeout.</p></aside>
+        Darkness</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Evaluate traversal helpers against native shadow-root APIs.</p><p><strong>Put it to work</strong> Compare Lumos with the native <code>shadow_root</code> API on nested components, and check that a missing target fails within the timeout. Practice: <a href="https://github.com/godhiraj-code/TheAutomationArchitectPlaybook/blob/main/lab/exercises/part3.md#chapter-10">lab exercises for this chapter</a>.</p></aside>
     <h2 id="how-lumos-works">How Lumos Works</h2>
     <p><strong>Lumos ShadowDOM</strong> extends Selenium WebDriver with shadow-aware methods. Each call runs a small
         JavaScript function that walks the open shadow roots for you, and waits until the element appears.</p>
@@ -3436,7 +3446,7 @@ def test_missing_target_fails_within_the_timeout(driver):
     <p>Using AI to suggest locators, testing chatbots that stream their answers, and testing LLM features without
         paying for, or waiting on, a live model.</p>
     <hr>
-    <h1 id="chapter-11-selector-scout-ai-generated-resilient-locators">Chapter 11: Selector Scout (Preview) - AI-Generated Resilient Locators</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Review generated locators as maintainable test contracts.</p><p><strong>Put it to work</strong> Reject ambiguous matches and document the business identity of the intended element.</p></aside>
+    <h1 id="chapter-11-selector-scout-ai-generated-resilient-locators">Chapter 11: Selector Scout (Preview) - AI-Generated Resilient Locators</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Review generated locators as maintainable test contracts.</p><p><strong>Put it to work</strong> Reject ambiguous matches and document the business identity of the intended element. Practice: <a href="https://github.com/godhiraj-code/TheAutomationArchitectPlaybook/blob/main/lab/exercises/part4.md#chapter-11">lab exercises for this chapter</a>.</p></aside>
     <p><strong>Preview of an unpublished tool.</strong> Selector Scout is not on PyPI or GitHub yet. The code in this
         chapter shows the planned API and will not run today. The locator principles work with any tool, and Chapter 22
         shows how to check a suggested locator before you trust it.</p>
@@ -3552,7 +3562,7 @@ class LoginPage:
     <aside class="chapter-brief chapter-close"><p><strong>What you learned</strong> Good locators point to what an element means, such as a test id, a role or a label, not to where it sits. A
         generated locator is a suggestion that a person reviews.</p><p><strong>Try this</strong> Pick five locators in your suite, place them on the brittle selector spectrum from this chapter, and replace the worst one.</p><p><strong>Next</strong> Chapter 12 tests chatbots that stream their answers.</p></aside>
     <hr>
-    <h1 id="chapter-12-testing-genai-chatbots-with-selenium">Chapter 12: Testing GenAI Chatbots with Selenium</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Separate streaming behavior from answer quality.</p><p><strong>Put it to work</strong> Test cancellation, partial output, completion, and a failed stream independently.</p></aside>
+    <h1 id="chapter-12-testing-genai-chatbots-with-selenium">Chapter 12: Testing GenAI Chatbots with Selenium</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Separate streaming behavior from answer quality.</p><p><strong>Put it to work</strong> Test cancellation, partial output, completion, and a failed stream independently. Practice: <a href="https://github.com/godhiraj-code/TheAutomationArchitectPlaybook/blob/main/lab/exercises/part4.md#chapter-12">lab exercises for this chapter</a>.</p></aside>
     <h2 id="the-unique-challenges-of-ai-interfaces">The Unique Challenges of AI Interfaces</h2>
     <p>Testing GenAI chatbots breaks traditional automation patterns:</p>
     <h3 id="challenge-1-streaming-responses">Challenge 1: Streaming Responses</h3>
@@ -3669,7 +3679,7 @@ driver.quit()
     <hr>
     
 <h1 id="chapter-13-pytest-mockllm-testing-ai-features-without-api-costs">Chapter 13: Pytest-MockLLM - Testing AI
-        Features Without API Costs</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Use deterministic LLM fixtures to test integration behavior.</p><p><strong>Put it to work</strong> Include a malformed response and a timeout, then keep a separate live-model evaluation.</p></aside>
+        Features Without API Costs</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Use deterministic LLM fixtures to test integration behavior.</p><p><strong>Put it to work</strong> Include a malformed response and a timeout, then keep a separate live-model evaluation. Practice: <a href="https://github.com/godhiraj-code/TheAutomationArchitectPlaybook/blob/main/lab/exercises/part4.md#chapter-13">lab exercises for this chapter</a>.</p></aside>
     <h2 id="the-problem-with-testing-llm-powered-features">The Problem with Testing LLM-Powered Features</h2>
     <p>Every call to OpenAI/Claude/Gemini costs money and time:</p>
     <ul>
@@ -3843,7 +3853,7 @@ def test_handles_rate_limit(mock_openai):
         <img src="assets/images/visual.png" alt="Visual Testing Workflow" style="max-width: 100%; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,0.2);">
     </p>
     <h1 id="chapter-14-visual-sonar-automating-remote-desktops">Chapter 14: Visual Sonar - Automating Remote Desktops
-    </h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Recognize when pixel automation is necessary and fragile.</p><p><strong>Put it to work</strong> Repeat one flow at different supported resolutions and capture failure evidence.</p></aside>
+    </h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Recognize when pixel automation is necessary and fragile.</p><p><strong>Put it to work</strong> Repeat one flow at different supported resolutions and capture failure evidence. Practice: <a href="https://github.com/godhiraj-code/TheAutomationArchitectPlaybook/blob/main/lab/exercises/part5.md#chapter-14">lab exercises for this chapter</a>.</p></aside>
     <h2 id="the-pixelated-frontier">The Pixelated Frontier</h2>
     <p>Remote desktop environments present automation's hardest challenge:</p>
     <table>
@@ -4029,7 +4039,7 @@ def get_focus_region(img_before, img_after):
         watching the focus move, replays it with your data, and checks text with OCR.</p><p><strong>Try this</strong> Map one form in the WVD simulator, then run it again at a second screen scale and note what changes.</p><p><strong>Next</strong> Chapter 15 asks whether your tests would notice if the UI broke.</p></aside>
     <hr>
     
-<h1 id="chapter-15-project-vandal-ui-mutation-testing">Chapter 15: Project Vandal - UI Mutation Testing</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Check that an assertion detects the defect it claims to cover.</p><p><strong>Put it to work</strong> Mutate a relevant UI behavior and verify that the intended assertion fails.</p></aside>
+<h1 id="chapter-15-project-vandal-ui-mutation-testing">Chapter 15: Project Vandal - UI Mutation Testing</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Check that an assertion detects the defect it claims to cover.</p><p><strong>Put it to work</strong> Mutate a relevant UI behavior and verify that the intended assertion fails. Practice: <a href="https://github.com/godhiraj-code/TheAutomationArchitectPlaybook/blob/main/lab/exercises/part5.md#chapter-15">lab exercises for this chapter</a>.</p></aside>
     <h2 id="what-is-mutation-testing">What Is Mutation Testing?</h2>
     <p>Traditional mutation testing modifies source code to verify tests catch bugs. <strong>UI Mutation
             Testing</strong> modifies the UI itself:</p>
@@ -4187,7 +4197,7 @@ for m in results:
     <hr>
 
     <h1 id="chapter-16-pytest-glow-report-enterprise-grade-reporting">Chapter 16: pytest-glow-report - Enterprise-Grade
-        Reporting</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Turn test results into actionable evidence.</p><p><strong>Put it to work</strong> Fail one test on purpose and check that the report shows its traceback, a screenshot, and the build and browser labels.</p></aside>
+        Reporting</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Turn test results into actionable evidence.</p><p><strong>Put it to work</strong> Fail one test on purpose and check that the report shows its traceback, a screenshot, and the build and browser labels. Practice: <a href="https://github.com/godhiraj-code/TheAutomationArchitectPlaybook/blob/main/lab/exercises/part5.md#chapter-16">lab exercises for this chapter</a>.</p></aside>
     <h2 id="beyond-developer-output">Beyond Developer Output</h2>
     <p>Standard pytest output serves developers:</p>
     <pre><code>test_login.py::test_valid_login PASSED
@@ -4338,7 +4348,7 @@ for test in data["tests"]:
     <p>How to structure a framework, run it in CI, plan the work, check data with SQL, and borrow what older tools got
         right.</p>
     <hr>
-    <h1 id="chapter-17-the-four-layer-architecture">Chapter 17: The Four-Layer Architecture</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Separate test intent, business actions, core element helpers, and infrastructure.</p><p><strong>Put it to work</strong> Change a locator without editing the business assertion or fixture lifecycle.</p></aside>
+    <h1 id="chapter-17-the-four-layer-architecture">Chapter 17: The Four-Layer Architecture</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Separate test intent, business actions, core element helpers, and infrastructure.</p><p><strong>Put it to work</strong> Change a locator without editing the business assertion or fixture lifecycle. Practice: <a href="https://github.com/godhiraj-code/TheAutomationArchitectPlaybook/blob/main/lab/exercises/part6.md#chapter-17">lab exercises for this chapter</a>.</p></aside>
     <h2 id="why-framework-architecture-matters">Why Framework Architecture Matters</h2>
     <p>A well-architected framework separates responsibilities, supports parallel development, and localizes changes. Measure maintenance effort in your own codebase rather than assuming a fixed percentage improvement.</p>
     <hr>
@@ -4459,11 +4469,11 @@ def test_order_history(driver, api_client):
     <aside class="chapter-brief chapter-close"><p><strong>What you learned</strong> Four layers, from tests down to infrastructure, keep a locator change from spreading into test intent, and data
         created through an API keeps UI tests short.</p><p><strong>Try this</strong> Change one locator in your framework and count how many files you had to edit. If it is more than one, move it down a layer.</p><p><strong>Next</strong> Chapter 18 runs the suite in CI.</p></aside>
     <hr>
-    <h1 id="chapter-18-cicd-integration-patterns">Chapter 18: CI/CD Integration Patterns</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Keep CI runs reproducible, isolated, and diagnosable.</p><p><strong>Put it to work</strong> Compare local and CI inputs and verify artifact upload after a failing test.</p></aside>
+    <h1 id="chapter-18-cicd-integration-patterns">Chapter 18: CI/CD Integration Patterns</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Keep CI runs reproducible, isolated, and diagnosable.</p><p><strong>Put it to work</strong> Compare local and CI inputs and verify artifact upload after a failing test. Practice: <a href="https://github.com/godhiraj-code/TheAutomationArchitectPlaybook/blob/main/lab/exercises/part6.md#chapter-18">lab exercises for this chapter</a>.</p></aside>
     <h2 id="a-complete-github-actions-workflow">A Complete GitHub Actions Workflow</h2>
-    <p>Pytest does not have a built-in <code>--browser=</code> option. Pass the browser name in an environment variable and read it in a fixture.</p>
+    <p>Pytest does not have a built-in <code>--browser=</code> option. Pass the browser name in an environment variable and read it in a fixture. This chapter calls it <code>LAB_BROWSER</code>. Avoid the plain name <code>BROWSER</code>: it is a common system variable, which Python's <code>webbrowser</code> module reads, and some machines set it to a program path, which would break the fixture.</p>
     <p>GitHub-hosted Ubuntu runners include Google Chrome, Firefox, and Microsoft Edge. The <code>ubuntu-latest</code> label can move to a new Ubuntu version, so print the browser version in the log and check the <a href="https://github.com/actions/runner-images">hosted runner software list</a> when a failure appears only in CI. Current Selenium includes Selenium Manager, which can resolve a matching driver. You still need the browser itself on the runner.</p>
-    <p>The workflow below uses <code>actions/checkout@v4</code>, <code>actions/setup-python@v5</code>, and <code>actions/upload-artifact@v4</code>, the same major versions used in the Waitless repository. It installs from <code>requirements.lock.txt</code>, which the setup guide already asks you to commit. <code>if: always()</code> uploads reports even when the tests fail. pytest creates the folder for the JUnit file itself. Create the screenshots folder first, because your own screenshot code may not create it.</p>
+    <p>The workflow below uses <code>actions/checkout@v7</code>, <code>actions/setup-python@v7</code>, and <code>actions/upload-artifact@v7</code>, the current major versions in December 2026, checked against the latest release of each action. Major versions change, so check each action's releases page when you copy the workflow. It installs from <code>requirements.lock.txt</code>, which the setup guide already asks you to commit. <code>if: always()</code> uploads reports even when the tests fail. pytest creates the folder for the JUnit file itself. Create the screenshots folder first, because your own screenshot code may not create it.</p>
     <pre><code class="language-yaml">name: Browser tests
 
 on:
@@ -4480,10 +4490,10 @@ jobs:
         browser: [chrome, firefox]
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -4501,14 +4511,14 @@ jobs:
 
       - name: Run tests
         env:
-          BROWSER: ${{ matrix.browser }}
+          LAB_BROWSER: ${{ matrix.browser }}
         run: |
           mkdir -p reports screenshots
           python -m pytest -q --junitxml=reports/junit.xml
 
       - name: Upload reports and screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-results-${{ matrix.browser }}
           path: |
@@ -4528,7 +4538,7 @@ from selenium.webdriver.firefox.options import Options as FirefoxOptions
 
 @pytest.fixture
 def driver():
-    name = os.environ.get("BROWSER", "chrome").lower()
+    name = os.environ.get("LAB_BROWSER", "chrome").lower()
     if name == "chrome":
         options = ChromeOptions()
         options.add_argument("--headless=new")
@@ -4539,17 +4549,17 @@ def driver():
         options.add_argument("-headless")
         drv = webdriver.Firefox(options=options)
     else:
-        raise ValueError(f"Unsupported BROWSER: {name}")
-    print(f"BROWSER={name} capabilities={drv.capabilities.get('browserVersion')}")
+        raise ValueError(f"Unsupported LAB_BROWSER: {name}")
+    print(f"LAB_BROWSER={name} capabilities={drv.capabilities.get('browserVersion')}")
     try:
         yield drv
     finally:
         drv.quit()
 </code></pre>
-    <p>Add more Python versions or Microsoft Edge to the matrix only after you have a passing Chrome job. Edge is present on current GitHub-hosted Ubuntu images, but confirm that on the software list before you depend on it. If you need a specific Chrome version, the Waitless workflow uses <code>browser-actions/setup-chrome@v1</code> to install one.</p>
+    <p>Add more Python versions or Microsoft Edge to the matrix only after you have a passing Chrome job. Edge is present on current GitHub-hosted Ubuntu images, but confirm that on the software list before you depend on it. If you need a specific Chrome version, <code>browser-actions/setup-chrome@v2</code> (its current major version) can install one.</p>
     <aside class="chapter-brief chapter-close"><p><strong>What you learned</strong> A good CI job pins its inputs, prints browser versions, and uploads reports even when tests fail.</p><p><strong>Try this</strong> Break one test on purpose and check that the CI run still uploads the report and screenshots.</p><p><strong>Next</strong> Chapter 19 turns to planning: how long will the automation take?</p></aside>
     <hr>
-    <h1 id="chapter-19-effort-estimation-for-automation-projects">Chapter 19: Effort Estimation for Automation Projects</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Estimate with assumptions, ranges, and measured feedback.</p><p><strong>Put it to work</strong> Break one feature into tasks and compare the estimate with actual work.</p></aside>
+    <h1 id="chapter-19-effort-estimation-for-automation-projects">Chapter 19: Effort Estimation for Automation Projects</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Estimate with assumptions, ranges, and measured feedback.</p><p><strong>Put it to work</strong> Break one feature into tasks and compare the estimate with actual work. Practice: <a href="https://github.com/godhiraj-code/TheAutomationArchitectPlaybook/blob/main/lab/exercises/part6.md#chapter-19">lab exercises for this chapter</a>.</p></aside>
     <h2 id="the-estimation-problem">The Estimation Problem</h2>
     <p>Automation estimation is notoriously inaccurate. For example:</p>
     <ul>
@@ -4692,7 +4702,7 @@ Team factors:
     <aside class="chapter-brief chapter-close"><p><strong>What you learned</strong> Break work into tasks of four hours or less, pick a complexity, apply base hours and multipliers, add a buffer, give a
         range, and then compare it with what really happened.</p><p><strong>Try this</strong> Estimate your next feature with the five steps and fill in the comparison table as you work.</p><p><strong>Next</strong> Chapter 20 uses SQL to seed, check and clean up test data.</p></aside>
     <hr>
-    <h1 id="chapter-20-sql-for-automation-testers">Chapter 20: SQL for Automation Testers</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Validate data with targeted, understandable queries.</p><p><strong>Put it to work</strong> Inspect the query plan and confirm that the query returns the intended rows.</p></aside>
+    <h1 id="chapter-20-sql-for-automation-testers">Chapter 20: SQL for Automation Testers</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Validate data with targeted, understandable queries.</p><p><strong>Put it to work</strong> Inspect the query plan and confirm that the query returns the intended rows. Practice: <a href="https://github.com/godhiraj-code/TheAutomationArchitectPlaybook/blob/main/lab/exercises/part6.md#chapter-20">lab exercises for this chapter</a>.</p></aside>
     <h2 id="why-sql-matters">Why SQL Matters</h2>
     <p>A UI test can show a "Thank you for your order" page while the app saved the wrong total, saved the order
         twice, or saved nothing at all. SQL lets a test look behind the screen. Automation often uses it to:</p>
@@ -4836,7 +4846,7 @@ CREATE INDEX idx_orders_user_date ON orders(user_id, created_at);
     <aside class="chapter-brief chapter-close"><p><strong>What you learned</strong> SQL lets a test check what the app really saved, seed its own data and remove it afterwards. A query plan shows
         whether a query searches an index or scans everything.</p><p><strong>Try this</strong> Add one database check after a UI test that saves something, and read the plan of the query it uses.</p><p><strong>Next</strong> Chapter 21 borrows two ideas from older tools like UFT/QTP.</p></aside>
     <hr>
-    <h1 id="chapter-21-legacy-lessons-wisdom-from-uftqtp">Chapter 21: Legacy Lessons - Wisdom from UFT/QTP</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Reuse sound abstraction and recovery ideas from legacy tools.</p><p><strong>Put it to work</strong> Make a recovery visible and confirm it does not hide the original defect.</p></aside>
+    <h1 id="chapter-21-legacy-lessons-wisdom-from-uftqtp">Chapter 21: Legacy Lessons - Wisdom from UFT/QTP</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Reuse sound abstraction and recovery ideas from legacy tools.</p><p><strong>Put it to work</strong> Make a recovery visible and confirm it does not hide the original defect. Practice: <a href="https://github.com/godhiraj-code/TheAutomationArchitectPlaybook/blob/main/lab/exercises/part6.md#chapter-21">lab exercises for this chapter</a>.</p></aside>
     <h2 id="what-the-old-guard-got-right">What the Old Guard Got Right</h2>
     <p>UFT, called QTP before it was renamed, is a commercial tool many teams used long before Selenium was common.
         People call it legacy, but two of its ideas are still worth copying: a central place for locators, and a planned
@@ -4982,7 +4992,7 @@ def test_original_error_is_raised_when_recovery_fails(caplog):
     <p>Part IV tested AI features one tool at a time. This part steps back: how to test the layers around a model, how to
         check what an agent really did, and how to keep several helper services from fighting over one browser.</p>
     <hr>
-    <h1 id="chapter-22-testing-ai-systems-in-three-layers">Chapter 22: Testing AI Systems in Three Layers</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Separate AI integration, model quality, and execution correctness.</p><p><strong>Put it to work</strong> Build a small fixture set and define a rubric before comparing model outputs.</p></aside><h2 id="separate-ai-test-layers">Separate three kinds of evidence</h2>
+    <h1 id="chapter-22-testing-ai-systems-in-three-layers">Chapter 22: Testing AI Systems in Three Layers</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Separate AI integration, model quality, and execution correctness.</p><p><strong>Put it to work</strong> Build a small fixture set and define a rubric before comparing model outputs. Practice: <a href="https://github.com/godhiraj-code/TheAutomationArchitectPlaybook/blob/main/lab/exercises/part7.md#chapter-22">lab exercises for this chapter</a>.</p></aside><h2 id="separate-ai-test-layers">Separate three kinds of evidence</h2>
 <p>An AI feature has deterministic software around a variable model. Test those layers separately so a failing network call, a malformed tool argument, and a poor answer do not collapse into one vague failure.</p>
 <table><thead><tr><th>Layer</th><th>What to test</th><th>Evidence</th></tr></thead><tbody><tr><td>Integration</td><td>Request structure, parsing, timeouts, cancellation, retries</td><td>Deterministic fixtures and contract assertions</td></tr><tr><td>Model behavior</td><td>Task quality across representative and adversarial inputs</td><td>A versioned evaluation set and a scored rubric</td></tr><tr><td>Agent execution</td><td>Tool selection, permitted actions, actual state changes</td><td>A trace tied to independent postconditions</td></tr></tbody></table>
 <h2 id="worked-example-test-the-code-around-the-model">Worked Example: Test the Code Around the Model</h2>
@@ -5116,7 +5126,7 @@ def test_bad_answer_fails_with_a_clear_error(mock_openai, raw):
     
     <aside class="chapter-brief chapter-close"><p><strong>What you learned</strong> Test the code around a model, the model's answers, and an agent's actions as three separate layers, each with its
         own evidence.</p><p><strong>Try this</strong> Build the triage example, then write ten real tickets with the priority you expect and a scoring rule before you compare two models.</p><p><strong>Next</strong> Chapter 23 designs a coordinator that checks what agents really did.</p></aside><h1 id="chapter-23-the-sentinel-autonomous-agents">Chapter 23: The Sentinel - Toward Fully Autonomous Quality Agents
-    </h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Design a bounded agent coordinator with independent verification.</p><p><strong>Put it to work</strong> Inject a false success report and require the verifier to detect missing evidence.</p></aside><p><strong>Architecture proposal.</strong> The Sentinel is a design for coordinating test tools and agent actions. This chapter describes contracts to implement and evaluate; it is not a claim that a fully autonomous quality system has been delivered.</p>
+    </h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Design a bounded agent coordinator with independent verification.</p><p><strong>Put it to work</strong> Inject a false success report and require the verifier to detect missing evidence. Practice: <a href="https://github.com/godhiraj-code/TheAutomationArchitectPlaybook/blob/main/lab/exercises/part7.md#chapter-23">lab exercises for this chapter</a>.</p></aside><p><strong>Architecture proposal.</strong> The Sentinel is a design for coordinating test tools and agent actions. This chapter describes contracts to implement and evaluate; it is not a claim that a fully autonomous quality system has been delivered.</p>
 <h2 id="sentinel-responsibilities">Give each component one responsibility</h2>
 <table><thead><tr><th>Component</th><th>Responsibility</th><th>Must not do</th></tr></thead><tbody><tr><td>Observer</td><td>Capture page, command, and environment evidence</td><td>Declare success from logs alone</td></tr><tr><td>Planner</td><td>Propose an action and its expected outcome</td><td>Execute outside the policy boundary</td></tr><tr><td>Policy gate</td><td>Check scope, permissions, budget, and prior outcomes</td><td>Interpret a timeout as permission</td></tr><tr><td>Executor</td><td>Run an approved action with a bounded deadline</td><td>Retry irreversible actions blindly</td></tr><tr><td>Verifier</td><td>Check independent postconditions and record evidence</td><td>Trust an agent’s self-reported completion</td></tr></tbody></table>
 <h2 id="sentinel-state-machine">Make the state machine explicit</h2>
@@ -5194,7 +5204,7 @@ def test_real_artifact_is_verified(tmp_path):
 
     
     <aside class="chapter-brief chapter-close"><p><strong>What you learned</strong> An agent's report of success is a claim. A verifier checks independent evidence, and every action ends as failed,
-        blocked, unresolved or verified.</p><p><strong>Try this</strong> Run the false-success test, then add a case for a hanging command and one for a repeated request.</p><p><strong>Next</strong> Chapter 24 coordinates several helper services around one browser.</p></aside><h1 id="chapter-24-constellation-based-automation">Chapter 24: Constellation-Based Automation - The Milky Way Strategy</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Coordinate services without losing ownership of the browser.</p><p><strong>Put it to work</strong> Inject a timeout and a duplicate command; verify that neither causes an unsafe repeat.</p></aside><p><strong>Architecture proposal.</strong> Constellation-Based Automation separates test intent from environment coordination. A hub owns the browser session while small services observe or handle explicitly permitted conditions. The design can complement page objects; it does not remove the need for stable interfaces, assertions, or maintenance.</p>
+        blocked, unresolved or verified.</p><p><strong>Try this</strong> Run the false-success test, then add a case for a hanging command and one for a repeated request.</p><p><strong>Next</strong> Chapter 24 coordinates several helper services around one browser.</p></aside><h1 id="chapter-24-constellation-based-automation">Chapter 24: Constellation-Based Automation - The Milky Way Strategy</h1><aside class="chapter-brief"><p><strong>What you’ll learn</strong> Coordinate services without losing ownership of the browser.</p><p><strong>Put it to work</strong> Inject a timeout and a duplicate command; verify that neither causes an unsafe repeat. Practice: <a href="https://github.com/godhiraj-code/TheAutomationArchitectPlaybook/blob/main/lab/exercises/part7.md#chapter-24">lab exercises for this chapter</a>.</p></aside><p><strong>Architecture proposal.</strong> Constellation-Based Automation separates test intent from environment coordination. A hub owns the browser session while small services observe or handle explicitly permitted conditions. The design can complement page objects; it does not remove the need for stable interfaces, assertions, or maintenance.</p>
 <h2 id="cba-control-boundary">Keep one owner of browser actions</h2>
 <p>Concurrent services can race to click, navigate, or restore authentication. Route every mutation through the hub. Give a service a time-limited action lease, reject stale commands, and release the lease after completion or cancellation.</p>
 <table><thead><tr><th>Role</th><th>Useful responsibility</th><th>Boundary</th></tr></thead><tbody><tr><td>Hub</td><td>Own the session and order actions</td><td>One mutation at a time</td></tr><tr><td>Waiter</td><td>Report relevant readiness signals</td><td>Quietness is not correctness</td></tr><tr><td>Environment handler</td><td>Dismiss explicitly recognized, nonessential overlays</td><td>Never hide an unexpected error or a business-critical consent flow</td></tr><tr><td>Historian</td><td>Record events and approved state snapshots</td><td>Redact secrets and isolate identities</td></tr></tbody></table>

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Orders</title><link rel="stylesheet" href="/lab.css"></head>
+<body>
+<h1>Order history</h1>
+<p id="status">Loading orders...</p>
+<table id="orders"><thead><tr><th>Order</th><th>Status</th><th>Total</th></tr></thead><tbody></tbody></table>
+<script>
+  const email = new URLSearchParams(location.search).get("email") || "";
+  fetch("/api/orders?email=" + encodeURIComponent(email))
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      const body = document.querySelector("#orders tbody");
+      data.orders.forEach(function (o) {
+        const tr = document.createElement("tr");
+        tr.dataset.orderId = o.id;
+        tr.innerHTML = "<td>#" + o.id + "</td><td>" + o.status + "</td><td>" +
+                       (o.total_cents / 100).toFixed(2) + "</td>";
+        body.appendChild(tr);
+      });
+      document.getElementById("status").textContent = data.orders.length + " orders";
+    });
+</script>
+</body>
+</html>

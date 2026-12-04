@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Chat</title><link rel="stylesheet" href="/lab.css"></head>
+<body>
+<h1>Ask the bot</h1>
+<p class="note">The answer streams in one word at a time. Add <code>?chunk_ms=MS</code> to change the speed, or <code>?fail_after=N</code> to break the stream after N words.</p>
+<input id="question" aria-label="Question" value="What is the capital of France?">
+<button id="send">Send</button>
+<button id="stop" disabled>Stop</button>
+<p>Status: <span id="status">idle</span></p>
+<div id="reply" aria-live="polite"></div>
+<script>
+  const params = new URLSearchParams(location.search);
+  let controller = null;
+  document.getElementById("send").addEventListener("click", async function () {
+    const reply = document.getElementById("reply");
+    const status = document.getElementById("status");
+    const stop = document.getElementById("stop");
+    reply.textContent = "";
+    status.textContent = "streaming";
+    stop.disabled = false;
+    controller = new AbortController();
+    const query = new URLSearchParams();
+    if (params.get("chunk_ms")) query.set("chunk_ms", params.get("chunk_ms"));
+    if (params.get("fail_after")) query.set("fail_after", params.get("fail_after"));
+    try {
+      const response = await fetch("/api/chat?" + query, { signal: controller.signal });
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        reply.textContent += decoder.decode(value, { stream: true });
+      }
+      // Only a stream that ended normally counts as complete.
+      status.textContent = "done";
+    } catch (error) {
+      // Keep the partial answer on screen in both cases.
+      status.textContent = error.name === "AbortError" ? "stopped" : "error";
+    } finally {
+      stop.disabled = true;
+    }
+  });
+  document.getElementById("stop").addEventListener("click", function () {
+    if (controller) controller.abort();
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "note": "Ten tickets written for the lab, with the priority a support lead would give them.",
+  "tickets": [
+    {"id": "T1", "text": "Checkout page shows a blank screen for every customer", "expected": "high"},
+    {"id": "T2", "text": "Typo on the About page: 'teh team'", "expected": "low"},
+    {"id": "T3", "text": "Customers are charged twice when they click Pay quickly", "expected": "high"},
+    {"id": "T4", "text": "Please add a dark mode", "expected": "low"},
+    {"id": "T5", "text": "Password reset emails never arrive", "expected": "high"},
+    {"id": "T6", "text": "The footer logo is slightly blurry on large screens", "expected": "low"},
+    {"id": "T7", "text": "Order history shows other customers' orders", "expected": "high"},
+    {"id": "T8", "text": "Can you change the font on invoices?", "expected": "low"},
+    {"id": "T9", "text": "Search returns no results for any query since this morning", "expected": "high"},
+    {"id": "T10", "text": "The help page link opens in the same tab", "expected": "low"}
+  ]
+}

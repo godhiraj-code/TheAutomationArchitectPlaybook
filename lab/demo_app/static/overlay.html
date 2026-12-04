@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Loading overlay</title><link rel="stylesheet" href="/lab.css"><script src="/js/lab.js"></script></head>
+<body>
+<h1>Save settings</h1>
+<button id="save">Save</button>
+<p id="result"></p>
+<div id="overlay">Loading...</div>
+<script>
+  document.getElementById("save").addEventListener("click", function () {
+    document.getElementById("result").textContent = "Saved";
+  });
+  // The button is visible and enabled from the start, so Selenium calls it
+  // "clickable". The overlay still covers it until it fades out and is removed.
+  const overlay = document.getElementById("overlay");
+  setTimeout(function () {
+    overlay.classList.add("fading");
+    // Remove it after the 300 ms fade. A timer is used instead of
+    // transitionend, because a fade that starts at once may never fire it.
+    setTimeout(function () { overlay.style.display = "none"; }, 300);
+  }, labDelay("delay", 300, 1200));
+</script>
+</body>
+</html>

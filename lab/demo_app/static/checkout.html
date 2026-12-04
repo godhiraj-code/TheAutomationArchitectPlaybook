@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Checkout</title><link rel="stylesheet" href="/lab.css"></head>
+<body>
+<h1>Checkout</h1>
+<label>Email <input id="email" autocomplete="off"></label>
+<p>Total: <span id="total" data-cents="2599">25.99</span></p>
+<button id="place">Place order</button>
+<p id="result"></p>
+<script>
+  // ?bug=double sends the order twice. The thank you text still looks right,
+  // so only a check of what was saved will catch it.
+  const bug = new URLSearchParams(location.search).get("bug");
+  function send(email, cents) {
+    return fetch("/api/orders?delay=300", { method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email, total_cents: cents }) })
+      .then(function (r) { return r.json(); });
+  }
+  document.getElementById("place").addEventListener("click", function () {
+    const email = document.getElementById("email").value;
+    const cents = Number(document.getElementById("total").dataset.cents);
+    const calls = [send(email, cents)];
+    if (bug === "double") calls.push(send(email, cents));
+    Promise.all(calls).then(function (orders) {
+      document.getElementById("result").textContent = "Thank you! Order #" + orders[0].id;
+    });
+  });
+</script>
+</body>
+</html>

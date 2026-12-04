@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Animation</title><link rel="stylesheet" href="/lab.css"><script src="/js/lab.js"></script></head>
+<body>
+<h1>Delete project</h1>
+<button id="open">Delete</button>
+<p id="result"></p>
+<div id="backdrop"></div>
+<div id="modal" role="dialog" aria-label="Confirm">
+  <p>Delete this project?</p>
+  <button id="confirm">Yes, delete</button>
+</div>
+<script>
+  const modal = document.getElementById("modal");
+  const backdrop = document.getElementById("backdrop");
+  document.getElementById("open").addEventListener("click", function () {
+    const duration = labDelay("duration", 200, 900);
+    modal.style.transitionDuration = duration + "ms";
+    backdrop.style.display = "block";
+    modal.style.display = "block";
+    modal.classList.add("animating");
+    modal.getBoundingClientRect(); // apply the start position before moving
+    modal.classList.add("open");
+    setTimeout(function () { modal.classList.remove("animating"); }, duration);
+  });
+  document.getElementById("confirm").addEventListener("click", function () {
+    modal.style.display = "none";
+    backdrop.style.display = "none";
+    document.getElementById("result").textContent = "Project deleted";
+  });
+</script>
+</body>
+</html>

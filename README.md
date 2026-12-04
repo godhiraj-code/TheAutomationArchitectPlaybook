@@ -60,6 +60,21 @@ search engines to the web edition with a canonical link).
 
 Appendix A lists every tool with its install name, source code and article.
 
+## Companion lab
+
+The [`lab/`](lab/) folder is a runnable practice project for the book: a demo
+web app that misbehaves on purpose, a pytest and Selenium framework in the
+four layers from Chapter 17, flaky "before" tests next to the fixed ones, and
+41 exercises with worked answers, at least one for every chapter. See
+[lab/README.md](lab/README.md) to set it up, and
+[lab/exercises/README.md](lab/exercises/README.md) for the exercise list. Its
+CI workflow, `.github/workflows/lab.yml`, runs when the lab changes, plus a
+nightly job for quarantined tests.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
+
 ## Check and build
 
 You need Python 3 (CI uses 3.11). The scripts use only the standard library and

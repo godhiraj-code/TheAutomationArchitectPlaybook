@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Delayed load</title><link rel="stylesheet" href="/lab.css"><script src="/js/lab.js"></script></head>
+<body>
+<h1>Team list</h1>
+<p class="note">The load event fires first. The list comes from <code>/api/items</code> a little later.</p>
+<p id="status">Loading...</p>
+<ul id="items"></ul>
+<script>
+  window.addEventListener("load", function () {
+    const delay = labDelay("delay", 200, 1500);
+    fetch("/api/items?delay=" + delay)
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        const list = document.getElementById("items");
+        data.items.forEach(function (name) {
+          const li = document.createElement("li");
+          li.textContent = name;
+          list.appendChild(li);
+        });
+        document.getElementById("status").textContent = data.items.length + " items loaded";
+      });
+  });
+</script>
+</body>
+</html>
